@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in — Mail Explorer</title>
+<link rel="icon" href="/logo.png">
+<style>
+  :root { --navy:#14204f; --blue:#2b4fd8; --blue-dark:#1f3bb0; --bg:#f4f6fb; --border:#dbe1f3; --muted:#6b7694; --red:#c0392b; --green:#1d8f55; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--navy);
+         background: radial-gradient(1200px 500px at 50% -10%, #dfe6fb 0%, var(--bg) 60%); }
+  .card { width: 100%; max-width: 420px; background: #fff; border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 18px 50px rgba(20,32,79,.14); overflow: hidden; }
+  .accent { height: 4px; background: linear-gradient(90deg, var(--navy), var(--blue), #8b5cf6); }
+  .inner { padding: 28px 30px 26px; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; } .brand img { width: 46px; height: 46px; border-radius: 12px; object-fit: cover; }
+  .brand h1 { font-size: 19px; line-height: 1.15; } .brand p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .tabs { display: flex; gap: 6px; background: var(--bg); padding: 4px; border-radius: 10px; margin-bottom: 18px; }
+  .tab { flex: 1; padding: 8px; border: 0; background: transparent; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .tab.active { background: #fff; color: var(--navy); box-shadow: 0 1px 4px rgba(20,32,79,.12); }
+  label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin: 12px 0 5px; }
+  .field { position: relative; }
+  input { width: 100%; padding: 11px 13px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; color: var(--navy); background: #fff; outline: none; }
+  input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(43,79,216,.12); } .field input { padding-right: 56px; }
+  .eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--blue); font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 6px; }
+  .primary { width: 100%; margin-top: 18px; padding: 12px; border: 0; border-radius: 10px; font-size: 14px; font-weight: 700; color: #fff; cursor: pointer; background: linear-gradient(135deg, var(--blue), var(--blue-dark)); box-shadow: 0 4px 14px rgba(43,79,216,.3); }
+  .primary:disabled { opacity: .6; cursor: wait; }
+  .modes { display: flex; gap: 8px; margin-bottom: 4px; } .mode { flex: 1; padding: 8px 6px; border: 1px solid var(--border); background: #fff; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: var(--muted); cursor: pointer; } .mode:hover { border-color: var(--blue); color: var(--navy); } .mode.active { background: #eef2fc; border-color: var(--blue); color: var(--blue); }
+  .link { background: none; border: 0; color: var(--blue); font-size: 12px; font-weight: 700; cursor: pointer; padding: 0; } .link:disabled { color: var(--muted); cursor: default; }
+  .row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+  .err { display: none; margin-top: 14px; padding: 10px 12px; border-radius: 10px; font-size: 13px; color: #8a2217; background: #fdecea; border: 1px solid #f5c6c0; }
+  .ok { display: none; margin-top: 14px; padding: 10px 12px; border-radius: 10px; font-size: 13px; color: #15613a; background: #e6f7ee; border: 1px solid #a3e8c6; }
+  .or { display: flex; align-items: center; gap: 10px; margin: 18px 0 12px; color: var(--muted); font-size: 12px; } .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .ms { width: 100%; padding: 11px; border: 1px solid var(--border); border-radius: 10px; background: #fff; font-size: 13px; font-weight: 700; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 9px; cursor: not-allowed; } .ms svg { width: 16px; height: 16px; opacity: .55; }
+  .note { margin-top: 16px; font-size: 12px; color: var(--muted); text-align: center; }
+  .panel { display: none; } .panel.active { display: block; }
+  .code-input { text-align: center; font-size: 28px; letter-spacing: 12px; font-weight: 700; padding: 14px 8px 14px 20px; }
+  .lead { font-size: 14px; line-height: 1.5; margin-bottom: 4px; } .lead b { color: var(--navy); }
+  .dev { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #fff8e1; border: 1px solid #f0cd6a; color: #8a6a0a; font-size: 12px; line-height: 1.45; }
+</style>
+</head>
+<body>
+<div class="card"><div class="accent"></div><div class="inner">
+  <div class="brand"><img src="/logo.png" alt="CloudFuze"><div><h1>Mail Explorer</h1><p>CloudFuze Developer Tool</p></div></div>
+
+  <!-- step 1: sign in / create account -->
+  <div class="panel active" id="p-forms">
+    <div class="tabs"><button class="tab active" id="tab-login" type="button">Sign in</button><button class="tab" id="tab-signup" type="button">Create account</button></div>
+    <form id="loginForm" novalidate>
+      <div class="modes" id="l-mode"><button class="mode active" id="m-pass" type="button">🔑 Password</button><button class="mode" id="m-otp" type="button">✉️ Email code</button></div>
+      <label for="l-email">Work email</label><input id="l-email" class="email-input" type="email" autocomplete="username" placeholder="you@cloudfuze.com" required>
+      <div id="l-passblock">
+        <label for="l-pass">Password</label><div class="field"><input id="l-pass" type="password" autocomplete="current-password" required><button class="eye" type="button" data-for="l-pass">Show</button></div>
+        <div class="row"><span></span><button class="link" type="button" id="forgot">Forgot password?</button></div>
+      </div>
+      <p class="note" id="l-otpnote" style="display:none;margin:10px 0 0;text-align:left">We'll email a 6-digit code to this address. No password needed.</p>
+      <div class="err" id="l-err" role="alert"></div><div class="ok" id="l-ok"></div>
+      <button class="primary" id="l-btn" type="submit">Sign in</button>
+    </form>
+    <form id="signupForm" novalidate style="display:none">
+      <label for="s-name">Your name</label><input id="s-name" type="text" autocomplete="name" maxlength="80" required>
+      <label for="s-email">Work email</label><input id="s-email" class="email-input" type="email" autocomplete="username" placeholder="you@cloudfuze.com" required>
+      <label for="s-pass">Password <span style="font-weight:400">(at least 8 characters)</span></label><div class="field"><input id="s-pass" type="password" autocomplete="new-password" required><button class="eye" type="button" data-for="s-pass">Show</button></div>
+      <label for="s-pass2">Repeat password</label><input id="s-pass2" type="password" autocomplete="new-password" required>
+      <div class="err" id="s-err" role="alert"></div>
+      <button class="primary" id="s-btn" type="submit">Send me a code</button>
+      <p class="note" style="margin-top:12px">We email a 6-digit code to confirm the address is yours.</p>
+    </form>
+  </div>
+
+  <!-- forgot password: ask for the email -->
+  <div class="panel" id="p-forgot">
+    <p class="lead"><b>Forgot your password?</b><br>Enter your work email and we'll send you a code to set a new one.</p>
+    <form id="forgotForm" novalidate>
+      <label for="f-email">Work email</label><input id="f-email" class="email-input" type="email" autocomplete="username" placeholder="you@cloudfuze.com" required>
+      <div class="err" id="f-err" role="alert"></div>
+      <button class="primary" id="f-btn" type="submit">Send me a code</button>
+      <div class="row" style="justify-content:center"><button class="link" type="button" data-back>← Back to sign in</button></div>
+    </form>
+  </div>
+
+  <!-- step 2: the code -->
+  <div class="panel" id="p-code">
+    <p class="lead" id="c-lead"></p>
+    <form id="codeForm" novalidate>
+      <label for="c-code">6-digit code</label><input id="c-code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+      <div id="c-newpw" style="display:none"><label for="c-pass">New password <span style="font-weight:400">(at least 8 characters)</span></label><div class="field"><input id="c-pass" type="password" autocomplete="new-password"><button class="eye" type="button" data-for="c-pass">Show</button></div></div>
+      <div class="dev" id="c-dev" style="display:none">📟 No email server is set up yet, so the code was <b>printed in the terminal</b> where you started the server. Look there for it.</div>
+      <div class="err" id="c-err" role="alert"></div>
+      <button class="primary" id="c-btn" type="submit">Verify</button>
+      <div class="row"><button class="link" type="button" data-back>← Back</button><button class="link" type="button" id="resend" disabled>Resend code</button></div>
+    </form>
+  </div>
+
+  <div id="p-foot"><div class="or">coming soon</div>
+    <button class="ms" type="button" disabled title="Microsoft sign-in will replace passwords later"><svg viewBox="0 0 23 23" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="#f25022"/><rect x="12" y="1" width="10" height="10" fill="#7fba00"/><rect x="1" y="12" width="10" height="10" fill="#00a4ef"/><rect x="12" y="12" width="10" height="10" fill="#ffb900"/></svg>Sign in with Microsoft</button>
+    <p class="note">Access is limited to <b id="domainNote">@cloudfuze.com</b> accounts.</p></div>
+</div></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let domain = 'cloudfuze.com', challenge = null, purpose = null, timer = null;
+
+  fetch('/api/auth/config').then(r => r.json()).then(c => {
+    domain = c.domain;
+    document.querySelectorAll('.email-input').forEach(i => i.placeholder = 'you@' + domain);
+    $('domainNote').textContent = '@' + domain;
+    if (!c.signupEnabled) $('tab-signup').style.display = 'none';
+    if (c.otpLoginEnabled === false) { $('l-mode').style.display = 'none'; setMode('pass'); }
+  }).catch(() => {});
+
+  /* sign-in mode: password (straight in) or an emailed code (no password) */
+  let loginMode = 'pass';
+  function setMode(m) {
+    loginMode = m;
+    $('m-pass').classList.toggle('active', m === 'pass'); $('m-otp').classList.toggle('active', m === 'otp');
+    $('l-passblock').style.display = m === 'pass' ? '' : 'none'; $('l-otpnote').style.display = m === 'otp' ? '' : 'none';
+    $('l-btn').textContent = m === 'pass' ? 'Sign in' : 'Send me a code';
+    document.querySelectorAll('.err,.ok').forEach(e => e.style.display = 'none');
+    try { localStorage.setItem('mxLoginMode', m); } catch (e) {}
+  }
+  $('m-pass').onclick = () => setMode('pass'); $('m-otp').onclick = () => setMode('otp');
+  try { if (localStorage.getItem('mxLoginMode') === 'otp') setMode('otp'); } catch (e) {}
+  const panels = ['p-forms', 'p-forgot', 'p-code'];
+  function showPanel(id) { panels.forEach(p => $(p).classList.toggle('active', p === id)); $('p-foot').style.display = id === 'p-code' ? 'none' : ''; document.querySelectorAll('.err,.ok').forEach(e => e.style.display = 'none'); }
+  function setTab(name) {
+    $('tab-login').classList.toggle('active', name === 'login'); $('tab-signup').classList.toggle('active', name === 'signup');
+    $('loginForm').style.display = name === 'login' ? '' : 'none'; $('signupForm').style.display = name === 'signup' ? '' : 'none';
+    document.querySelectorAll('.err,.ok').forEach(e => e.style.display = 'none');
+  }
+  $('tab-login').onclick = () => setTab('login'); $('tab-signup').onclick = () => setTab('signup');
+  $('forgot').onclick = () => { $('f-email').value = $('l-email').value; showPanel('p-forgot'); $('f-email').focus(); };
+  document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { clearInterval(timer); showPanel('p-forms'); });
+  document.querySelectorAll('.eye').forEach(b => b.onclick = () => { const i = $(b.dataset.for), show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; });
+
+  const fail = (id, msg) => { const e = $(id); e.textContent = msg; e.style.display = 'block'; };
+  const post = async (url, body) => { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const data = await r.json().catch(() => ({})); return { ok: r.ok, status: r.status, data }; };
+  async function run(btn, errId, fn) {
+    $(errId).style.display = 'none'; const label = btn.textContent; btn.disabled = true; btn.textContent = 'Please wait…';
+    try { await fn(); } catch (e) { fail(errId, 'Could not reach the server. Is it running?'); }
+    btn.disabled = false; btn.textContent = label;
+  }
+  const emailOk = (id, errId) => { const v = $(id).value.trim(); if (!v.toLowerCase().endsWith('@' + domain)) { fail(errId, 'Use your @' + domain + ' email address.'); return null; } return v; };
+
+  /* the code step (sign-up, sign-in and password reset all use it) */
+  function startTimer(seconds) {
+    clearInterval(timer); let left = seconds; const b = $('resend');
+    const tick = () => { b.disabled = left > 0; b.textContent = left > 0 ? `Resend code in ${left}s` : 'Resend code'; left--; if (left < -1) clearInterval(timer); };
+    tick(); timer = setInterval(tick, 1000);
+  }
+  function showCode(info) {
+    challenge = info.challenge; purpose = info.purpose;
+    const what = { signup: 'finish creating your account', login: 'finish signing in', reset: 'choose a new password' }[purpose];
+    $('c-lead').innerHTML = `We sent a 6-digit code to <b></b>. Enter it to ${what}. It works for ${info.ttlMinutes} minutes.`; $('c-lead').querySelector('b').textContent = info.email;
+    $('c-newpw').style.display = purpose === 'reset' ? '' : 'none'; $('c-pass').value = '';
+    $('c-dev').style.display = info.consoleHint ? '' : 'none'; $('c-btn').textContent = purpose === 'reset' ? 'Set new password' : 'Verify';
+    $('c-code').value = ''; showPanel('p-code'); startTimer(info.resendAfter || 30); $('c-code').focus();
+  }
+  $('c-code').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); if (e.target.value.length === 6 && purpose !== 'reset') $('codeForm').requestSubmit(); });
+  $('resend').onclick = async () => {
+    $('c-err').style.display = 'none'; const r = await post('/api/auth/otp/resend', { challenge });
+    if (r.ok) { challenge = r.data.challenge; startTimer(r.data.resendAfter || 30); $('c-code').value = ''; $('c-code').focus(); } else fail('c-err', r.data.error || 'Could not send a new code.');
+  };
+
+  $('loginForm').addEventListener('submit', e => { e.preventDefault(); const email = emailOk('l-email', 'l-err'); if (!email) return;
+    run($('l-btn'), 'l-err', async () => {
+      if (loginMode === 'otp') { const r = await post('/api/auth/login-otp/start', { email });
+        if (!r.ok) return fail('l-err', r.data.error || 'Something went wrong.'); return showCode(r.data); }
+      const r = await post('/api/auth/login', { email, password: $('l-pass').value });
+      if (!r.ok) return fail('l-err', r.data.error || 'Something went wrong.'); location.href = '/'; }); });
+  $('signupForm').addEventListener('submit', e => { e.preventDefault(); const email = emailOk('s-email', 's-err'); if (!email) return;
+    if ($('s-pass').value !== $('s-pass2').value) return fail('s-err', "The two passwords don't match.");
+    run($('s-btn'), 's-err', async () => { const r = await post('/api/auth/signup', { name: $('s-name').value.trim(), email, password: $('s-pass').value });
+      if (!r.ok) return fail('s-err', r.data.error || 'Something went wrong.'); showCode(r.data); }); });
+  $('forgotForm').addEventListener('submit', e => { e.preventDefault(); const email = emailOk('f-email', 'f-err'); if (!email) return;
+    run($('f-btn'), 'f-err', async () => { const r = await post('/api/auth/reset/start', { email }); if (!r.ok) return fail('f-err', r.data.error || 'Something went wrong.'); showCode(r.data); }); });
+  $('codeForm').addEventListener('submit', e => { e.preventDefault(); const code = $('c-code').value.trim(); if (code.length !== 6) return fail('c-err', 'Enter the 6-digit code.');
+    run($('c-btn'), 'c-err', async () => {
+      if (purpose === 'reset') { const r = await post('/api/auth/reset/confirm', { challenge, code, password: $('c-pass').value }); if (!r.ok) return fail('c-err', r.data.error || 'Something went wrong.');
+        clearInterval(timer); showPanel('p-forms'); setTab('login'); $('l-pass').value = ''; const ok = $('l-ok'); ok.textContent = 'Password changed. Sign in with your new password.'; ok.style.display = 'block'; return; }
+      const r = await post('/api/auth/otp/verify', { challenge, code }); if (!r.ok) return fail('c-err', r.data.error || 'Something went wrong.'); location.href = '/'; }); });
+</script>
+</body>
+</html>

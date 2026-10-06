@@ -1,0 +1,19 @@
+{
+  "name": "mail-explorer",
+  "version": "2.0.0",
+  "private": true,
+  "description": "CloudFuze Mail Explorer — Outlook / Gmail debugging, Postman console and Admin console, with OTP sign-in for @cloudfuze.com accounts",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server.js",
+    "admin": "node --disable-warning=ExperimentalWarning scripts/admin.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "nodemailer": "^10.0.15"
+  }
+}

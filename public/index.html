@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mail Explorer — CloudFuze</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="page-wrap">
+
+<header>
+  <div class="logo-badge"><img src="/logo.png" alt="CloudFuze"></div>
+  <div class="brand">
+    <div class="logo">Mail Explorer</div>
+    <div class="sub">CloudFuze Developer Tool</div>
+  </div>
+  <nav id="mainNav" class="main-nav"></nav>
+  <div class="header-right">
+    <button id="themeToggleBtn" class="icon-btn" onclick="toggleDarkMode()" title="Switch light / dark">🌙</button>
+    <div class="user-menu" id="userMenu"></div>
+  </div>
+</header>
+
+<main id="view-mail" class="view-wrap" style="display:none">
+<section class="clouds-card" id="clouds-card">
+  <div class="clouds-head" onclick="cloudsToggle()">
+    <div><span class="clouds-title">☁️ Manage clouds</span><span class="clouds-sub">Connect to your server, load your clouds, and refresh a token with one click</span></div>
+    <span id="clouds-caret" class="clouds-caret">▾</span>
+  </div>
+  <div class="clouds-body" id="clouds-body">
+    <div class="clouds-section">
+      <div class="clouds-sec-title"><span class="clouds-step">1</span> Server</div>
+      <div class="token-row">
+        <div class="token-field" style="flex:2"><label for="clouds-url">Server URL</label>
+          <input id="clouds-url" name="mx-server-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…" onkeydown="if(event.key==='Enter') cloudsLoad()"></div>
+        <div class="token-field" style="flex:2"><label for="clouds-bearer">Bearer token <span style="font-weight:400">— of the user signed in to that server</span></label>
+          <input id="clouds-bearer" name="mx-server-bearer" type="password" autocomplete="new-password" placeholder="Bearer token" onkeydown="if(event.key==='Enter') cloudsLoad()"></div>
+        <button class="fetch-btn blue" id="clouds-load-btn" onclick="cloudsLoad()">Load clouds</button>
+      </div>
+    </div>
+    <div class="clouds-section">
+      <div class="clouds-sec-title"><span class="clouds-step">2</span> Manage clouds <span class="cnt" id="clouds-count"></span></div>
+      <div class="clouds-empty" id="clouds-empty">Enter the Server URL and the bearer token above, then press <b>Load clouds</b>.</div>
+      <div id="clouds-list" style="display:none">
+        <div class="clouds-bar">
+          <div class="pill-row" id="clouds-pills" style="margin:0"></div>
+          <div class="search-wrap" style="margin:0;flex:1;min-width:200px"><input id="clouds-search" type="text" autocomplete="off" placeholder="Search by mail…" oninput="cloudsRender()"></div>
+        </div>
+        <div class="table-wrap" style="margin-top:12px"><div class="tbl-scroll" style="max-height:340px">
+          <table class="clouds-table">
+            <thead><tr><th>Mail</th><th style="width:170px">Cloud</th><th style="width:190px">Refresh token</th></tr></thead>
+            <tbody></tbody>
+          </table></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('outlook')">☁ Outlook</button>
+  <button class="tab-btn gmail"  onclick="switchTab('gmail')">📧 Gmail</button>
+</div>
+
+<!-- ═══════════════ OUTLOOK PANEL ═══════════════ -->
+<div class="panel active" id="panel-outlook">
+
+  <div class="token-card">
+    <h3>Microsoft Graph API</h3>
+    <div class="token-row">
+      <div class="token-field" style="flex:1">
+        <label>Access Token (Bearer)</label>
+        <input id="ol-token" type="password" placeholder="eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9..."
+               onkeydown="if(event.key==='Enter') outlookFetchUsers()">
+      </div>
+      <button class="fetch-btn blue" onclick="outlookFetchUsers()" id="ol-fetch-btn">Fetch Users</button>
+      <div class="export-dropdown" id="ol-export-dropdown">
+        <button class="fetch-btn" style="background:var(--cf-green);color:#fff" onclick="toggleExportDropdown('ol-export-dropdown')" id="ol-export-btn">Export ▾</button>
+        <div class="export-menu">
+          <div onclick="closeExportDropdowns(); outlookExportCSV()">📄 Export CSV (Users)</div>
+          <div onclick="closeExportDropdowns(); outlookExportExcel()">📊 Export Excel (multi-sheet)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="err-box" id="ol-err"></div>
+  <div class="progress-bar-wrap" id="ol-progress-wrap"><div class="progress-bar" id="ol-progress"></div></div>
+  <div class="progress-text" id="ol-progress-text"></div>
+
+  <!-- Users view -->
+  <div id="ol-users-view">
+    <div class="stats-row" id="ol-stats" style="display:none">
+      <span class="badge total"      id="ol-badge-all"      onclick="outlookStatClick('all')">Total: 0</span>
+      <span class="badge active-b"   id="ol-badge-active"   onclick="outlookStatClick('active')">Active: 0</span>
+      <span class="badge inactive-b" id="ol-badge-inactive" onclick="outlookStatClick('inactive')">Inactive: 0</span>
+      <span class="badge role-admin" id="ol-badge-admins"   onclick="outlookStatClick('admin')">Admins: 0</span>
+      <span class="badge role-user"  id="ol-badge-users"    onclick="outlookStatClick('user')">Users: 0</span>
+    </div>
+    <div style="font-size:11px; color:var(--cf-muted); margin:-4px 0 12px; display:none" id="ol-status-note">
+      Active/Inactive reflects the Azure AD account status only — a user can still lack a working Exchange mailbox (unlicensed, on-premises, or soft-deleted), which shows as an error when you open their Mail/Calendar/Contacts.
+    </div>
+    <div class="search-filter-row" id="ol-search-wrap" style="display:none">
+      <div class="search-wrap">
+        <input id="ol-search" type="text" placeholder="Search by email or member ID…" oninput="olRenderUsers()">
+      </div>
+      <div class="filters-dd">
+        <button class="filters-btn" onclick="outlookToggleFiltersPanel()">☰ Filters ▾</button>
+        <div class="filters-panel" id="ol-filters-panel" style="display:none">
+          <div class="filters-group-label">Status</div>
+          <label class="filter-check-row"><span><input type="checkbox" id="ol-fs-active" onchange="outlookToggleStatus('active')"> Active</span><span class="fc-count" id="ol-fc-active">0</span></label>
+          <label class="filter-check-row"><span><input type="checkbox" id="ol-fs-inactive" onchange="outlookToggleStatus('inactive')"> Inactive</span><span class="fc-count" id="ol-fc-inactive">0</span></label>
+          <div class="filters-group-label">Role</div>
+          <label class="filter-check-row"><span><input type="checkbox" id="ol-fr-admin" onchange="outlookToggleRole('admin')"> Admin</span><span class="fc-count" id="ol-fc-admin">0</span></label>
+          <label class="filter-check-row"><span><input type="checkbox" id="ol-fr-user" onchange="outlookToggleRole('user')"> User</span><span class="fc-count" id="ol-fc-user">0</span></label>
+          <div class="filters-footer">
+            <span id="ol-showing-count">Showing 0 of 0</span>
+            <a onclick="outlookClearFilters()">Clear all</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="table-wrap" id="ol-table-wrap" style="display:none">
+      <div class="tbl-scroll">
+        <table id="ol-table">
+          <thead><tr><th style="width:44px">#</th><th style="width:240px" class="sortable" onclick="outlookSortBy('email')">Email ID<span class="sort-arrow" id="ol-sort-email"></span></th><th style="width:170px" class="sortable" onclick="outlookSortBy('id')">Member ID<span class="sort-arrow" id="ol-sort-id"></span></th><th style="width:80px">Info</th><th style="width:80px">Data</th><th style="width:90px" class="sortable" onclick="outlookSortBy('role')">Role<span class="sort-arrow" id="ol-sort-role"></span></th><th style="width:90px" class="sortable" onclick="outlookSortBy('status')">Status<span class="sort-arrow" id="ol-sort-status"></span></th></tr></thead>
+          <tbody id="ol-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Hub: Mail / Calendar / Contacts -->
+  <div id="ol-hub-view" style="display:none">
+    <div class="breadcrumb" id="ol-hub-bc"></div>
+    <div class="subnav" id="ol-subnav">
+      <button class="subnav-btn active" data-sub="mail" onclick="outlookSwitchSub('mail')">📧 Mail</button>
+      <button class="subnav-btn" data-sub="calendar" onclick="outlookSwitchSub('calendar')">📅 Calendar</button>
+      <button class="subnav-btn" data-sub="contacts" onclick="outlookSwitchSub('contacts')">👥 Contacts</button>
+      <button class="subnav-btn" style="margin-left:auto" onclick="outlookRefreshHub()" title="Reload this section">🔄 Refresh</button>
+    </div>
+
+    <!-- MAIL SUB-PANEL -->
+    <div id="ol-sub-mail" class="sub-panel">
+      <div class="breadcrumb" id="ol-mail-subbc"></div>
+      <div class="err-box" id="ol-folder-err"></div>
+
+      <div id="ol-folders-view">
+        <div class="section-hdr">Folders <span class="cnt" id="ol-folders-cnt"></span><button class="section-export-btn" onclick="outlookExportFoldersCSV()">Export CSV</button></div>
+        <div class="search-wrap"><input id="ol-folders-search" type="text" placeholder="Search folders…" oninput="renderOlFolders()"></div>
+        <div class="table-wrap">
+          <div class="tbl-scroll">
+            <table>
+              <thead><tr><th style="width:36px">#</th><th style="width:220px">Folder Name</th><th style="width:170px">Folder ID</th><th style="width:70px">Total</th><th style="width:70px">Unread</th><th style="width:70px">Info</th><th style="width:70px">Data</th></tr></thead>
+              <tbody id="ol-folders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="ol-mails-view" style="display:none">
+        <div class="section-hdr">Messages <span class="cnt" id="ol-mails-cnt"></span><span style="font-size:12px;color:var(--cf-muted);margin-left:14px;display:inline-flex;align-items:center;gap:6px">Page size: <select id="ol-pagesize-inline" class="token-select" style="padding:4px 28px 4px 10px;font-size:12px;width:auto;min-width:84px;display:inline-block" onchange="onInlinePageSizeChange(this.value,'ol')"><option value="25" selected>25</option><option value="50">50</option><option value="100">100</option><option value="custom">Custom…</option></select><input type="number" id="ol-pagesize-custom" min="1" max="999" placeholder="e.g. 75" style="display:none;width:64px;padding:4px 8px;font-size:12px;border:1px solid var(--cf-border);border-radius:8px;background:var(--cf-white);color:var(--cf-navy)" oninput="onCustomPageSizeInput('ol')" onchange="onCustomPageSizeChange('ol')"></span><button class="section-export-btn" onclick="outlookExportMailsCSV()">Export CSV</button></div>
+        <div class="err-box" id="ol-mail-err"></div>
+        <div class="search-wrap"><input id="ol-mails-search" type="text" placeholder="Search messages…" oninput="olRenderMails()"></div>
+        <div class="table-wrap">
+          <div class="tbl-scroll">
+            <table>
+              <thead><tr><th style="width:36px">#</th><th style="width:240px">Subject</th><th style="width:180px">From</th><th style="width:140px">Date</th><th style="width:60px">Read</th><th style="width:170px">Message ID</th><th style="width:60px">Info</th></tr></thead>
+              <tbody id="ol-mails-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CALENDAR SUB-PANEL (Calendars -> Events) -->
+    <div id="ol-sub-calendar" class="sub-panel" style="display:none">
+      <div class="breadcrumb" id="ol-cal-subbc"></div>
+      <div class="err-box" id="ol-cal-err"></div>
+
+      <div id="ol-calendars-view">
+        <div class="section-hdr">Calendars <span class="cnt" id="ol-calendars-cnt"></span></div>
+        <div class="search-wrap"><input id="ol-calendars-search" type="text" placeholder="Search calendars…" oninput="renderOlCalendars()"></div>
+        <div class="table-wrap">
+          <div class="tbl-scroll">
+            <table>
+              <thead><tr><th style="width:36px">#</th><th style="width:220px">Calendar Name</th><th style="width:170px">Calendar ID</th><th style="width:70px">Info</th><th style="width:70px">Data</th></tr></thead>
+              <tbody id="ol-calendars-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="ol-events-view" style="display:none">
+        <div class="section-hdr">Events <span class="cnt" id="ol-events-cnt"></span><span style="font-size:12px;color:var(--cf-muted);margin-left:14px;display:inline-flex;align-items:center;gap:6px">Page size: <select id="ol-events-pagesize-inline" class="token-select" style="padding:4px 28px 4px 10px;font-size:12px;width:auto;min-width:84px;display:inline-block" onchange="onInlinePageSizeChange(this.value,'ol-events')"><option value="25" selected>25</option><option value="50">50</option><option value="100">100</option><option value="custom">Custom…</option></select><input type="number" id="ol-events-pagesize-custom" min="1" max="999" placeholder="e.g. 75" style="display:none;width:64px;padding:4px 8px;font-size:12px;border:1px solid var(--cf-border);border-radius:8px;background:var(--cf-white);color:var(--cf-navy)" oninput="onCustomPageSizeInput('ol-events')" onchange="onCustomPageSizeChange('ol-events')"></span><button class="section-export-btn" onclick="outlookExportEventsCSV()">Export CSV</button></div>
+        <div class="err-box" id="ol-events-err"></div>
+        <div class="search-wrap"><input id="ol-events-search" type="text" placeholder="Search events…" oninput="renderOlEvents()"></div>
+        <div class="table-wrap">
+          <div class="tbl-scroll">
+            <table>
+              <thead><tr><th style="width:36px">#</th><th style="width:200px">Subject</th><th style="width:180px">Organizer</th><th style="width:130px">Start</th><th style="width:130px">End</th><th style="width:140px">Location</th><th style="width:170px">Event ID</th><th style="width:60px">Info</th></tr></thead>
+              <tbody id="ol-events-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTACTS SUB-PANEL (Contact Folders -> Contacts) -->
+    <div id="ol-sub-contacts" class="sub-panel" style="display:none">
+      <div class="breadcrumb" id="ol-cf-subbc"></div>
+      <div class="err-box" id="ol-contacts-err"></div>
+
+      <div id="ol-contact-folders-view">
+        <div class="section-hdr">Contact Folders <span class="cnt" id="ol-cf-cnt"></span></div>
+        <div class="search-wrap"><input id="ol-cf-search" type="text" placeholder="Search contact folders…" oninput="renderOlContactFolders()"></div>
+        <div class="table-wrap">
+          <div class="tbl-scroll">
+            <table>
+              <thead><tr><th style="width:36px">#</th><th style="width:220px">Folder Name</th><th style="width:170px">Folder ID</th><th style="width:70px">Info</th><th style="width:70px">Data</th></tr></thead>
+              <tbody id="ol-cf-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="ol-contacts-view" style="display:none">
+        <div class="section-hdr">Contacts <span class="cnt" id="ol-contacts-cnt"></span><button class="section-export-btn" onclick="outlookExportContactsCSV()">Export CSV</button></div>
+        <div class="search-wrap"><input id="ol-contacts-search" type="text" placeholder="Search contacts…" oninput="renderOlContacts()"></div>
+        <div class="table-wrap">
+          <div class="tbl-scroll">
+            <table>
+              <thead><tr><th style="width:36px">#</th><th style="width:160px">Name</th><th style="width:200px">Email</th><th style="width:120px">Phone</th><th style="width:140px">Company</th><th style="width:170px">Contact ID</th><th style="width:60px">Info</th></tr></thead>
+              <tbody id="ol-contacts-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /ol-hub-view -->
+
+</div><!-- /panel-outlook -->
+
+<!-- ═══════════════ GMAIL PANEL ═══════════════ -->
+<div class="panel" id="panel-gmail">
+
+  <div class="token-card">
+    <h3>Google APIs</h3>
+    <div class="token-row">
+      <div class="token-field" style="max-width:160px; flex:none">
+        <label>Token Type</label>
+        <select id="gm-token-type" class="token-select" onchange="gmailSwitchTokenType()">
+          <option value="admin">Admin</option>
+          <option value="user">User</option>
+        </select>
+      </div>
+      <div class="token-field" style="flex:1">
+        <label id="gm-token-label">Admin Token (Directory API)</label>
+        <input id="gm-token-input" type="password" placeholder="ya29.a0A... (admin token)"
+               oninput="gmailStoreToken()" onkeydown="if(event.key==='Enter') gmailFetchUsers()">
+      </div>
+      <button class="fetch-btn red" onclick="gmailFetchUsers()" id="gm-fetch-btn">Fetch Users</button>
+      <div class="export-dropdown" id="gm-export-dropdown">
+        <button class="fetch-btn" style="background:var(--cf-green);color:#fff" onclick="toggleExportDropdown('gm-export-dropdown')" id="gm-export-btn">Export ▾</button>
+        <div class="export-menu">
+          <div onclick="closeExportDropdowns(); gmailExportCSV()">📄 Export CSV (Users)</div>
+          <div onclick="closeExportDropdowns(); gmailExportExcel()">📊 Export Excel (multi-sheet)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="err-box" id="gm-err"></div>
+  <div class="progress-bar-wrap" id="gm-progress-wrap"><div class="progress-bar" id="gm-progress"></div></div>
+  <div class="progress-text" id="gm-progress-text"></div>
+
+  <!-- Users view -->
+  <div id="gm-users-view">
+    <div class="stats-row" id="gm-stats" style="display:none">
+      <span class="badge total"      id="gm-badge-all"      onclick="gmailStatClick('all')">Total: 0</span>
+      <span class="badge active-b"   id="gm-badge-active"   onclick="gmailStatClick('active')">Active: 0</span>
+      <span class="badge inactive-b" id="gm-badge-inactive" onclick="gmailStatClick('inactive')">Suspended: 0</span>
+      <span class="badge role-admin" id="gm-badge-admins"   onclick="gmailStatClick('admin')">Admins: 0</span>
+      <span class="badge role-user"  id="gm-badge-users"    onclick="gmailStatClick('user')">Users: 0</span>
+    </div>
+    <div style="font-size:11px; color:var(--cf-muted); margin:-4px 0 12px; display:none" id="gm-status-note">
+      Active/Suspended reflects the Workspace account status only — a user can still lack Gmail/Calendar/Contacts access (unlicensed for that service), which shows as an error when you open their Mail/Calendar/Contacts.
+    </div>
+    <div class="search-filter-row" id="gm-search-wrap" style="display:none">
+      <div class="search-wrap">
+        <input id="gm-search" type="text" placeholder="Search by name or email…" oninput="gmRenderUsers()">
+      </div>
+      <div class="filters-dd">
+        <button class="filters-btn" onclick="gmailToggleFiltersPanel()">☰ Filters ▾</button>
+        <div class="filters-panel" id="gm-filters-panel" style="display:none">
+          <div class="filters-group-label">Status</div>
+          <label class="filter-check-row"><span><input type="checkbox" id="gm-fs-active" onchange="gmailToggleStatus('active')"> Active</span><span class="fc-count" id="gm-fc-active">0</span></label>
+          <label class="filter-check-row"><span><input type="checkbox" id="gm-fs-inactive" onchange="gmailToggleStatus('inactive')"> Suspended</span><span class="fc-count" id="gm-fc-inactive">0</span></label>
+          <div class="filters-group-label">Role</div>
+          <label class="filter-check-row"><span><input type="checkbox" id="gm-fr-admin" onchange="gmailToggleRole('admin')"> Admin</span><span class="fc-count" id="gm-fc-admin">0</span></label>
+          <label class="filter-check-row"><span><input type="checkbox" id="gm-fr-user" onchange="gmailToggleRole('user')"> User</span><span class="fc-count" id="gm-fc-user">0</span></label>
+          <div class="filters-footer">
+            <span id="gm-showing-count">Showing 0 of 0</span>
+            <a onclick="gmailClearFilters()">Clear all</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="table-wrap" id="gm-table-wrap" style="display:none">
+      <div class="tbl-scroll">
+        <table id="gm-table">
+          <thead><tr><th style="width:44px">#</th><th style="width:240px" class="sortable" onclick="gmailSortBy('email')">Email<span class="sort-arrow" id="gm-sort-email"></span></th><th style="width:170px" class="sortable" onclick="gmailSortBy('id')">User ID<span class="sort-arrow" id="gm-sort-id"></span></th><th style="width:80px">Info</th><th style="width:80px">Data</th><th style="width:90px" class="sortable" onclick="gmailSortBy('role')">Role<span class="sort-arrow" id="gm-sort-role"></span></th><th style="width:90px" class="sortable" onclick="gmailSortBy('status')">Status<span class="sort-arrow" id="gm-sort-status"></span></th></tr></thead>
+          <tbody id="gm-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Hub: Mail / Calendar / Contacts -->
+  <div id="gm-hub-view" style="display:none">
+    <div class="breadcrumb" id="gm-hub-bc"></div>
+    <div class="subnav" id="gm-subnav">
+      <button class="subnav-btn active" data-sub="mail" onclick="gmailSwitchSub('mail')">📧 Mail</button>
+      <button class="subnav-btn" data-sub="calendar" onclick="gmailSwitchSub('calendar')">📅 Calendar</button>
+      <button class="subnav-btn" data-sub="contacts" onclick="gmailSwitchSub('contacts')">👥 Contacts</button>
+      <button class="subnav-btn" style="margin-left:auto" onclick="gmailShowHubUserInfo()" title="Profile details of this mailbox">ℹ️ User Info</button>
+      <button class="subnav-btn" onclick="gmailRefreshHub()" title="Reload this section">🔄 Refresh</button>
+    </div>
+
+    <!-- MAIL SUB-PANEL -->
+    <div id="gm-sub-mail" class="sub-panel">
+      <div class="breadcrumb" id="gm-mail-subbc"></div>
+      <div class="err-box" id="gm-label-err"></div>
+
+      <div id="gm-labels-view">
+        <div class="section-hdr">Labels <span class="cnt" id="gm-labels-cnt"></span><button class="section-export-btn" onclick="gmailExportLabelsCSV()">Export CSV</button></div>
+        <div class="search-wrap"><input id="gm-labels-search" type="text" placeholder="Search labels…" oninput="renderGmLabels()"></div>
+        <div class="table-wrap">
+          <div class="tbl-scroll">
+            <table>
+              <thead><tr><th style="width:36px">#</th><th style="width:200px">Label Name</th><th style="width:150px">Label ID</th><th style="width:70px">Type</th><th style="width:80px">Messages</th><th style="width:70px">Unread</th><th style="width:60px">Info</th><th style="width:60px">Data</th></tr></thead>
+              <tbody id="gm-labels-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="gm-mails-view" style="display:none">
+        <div class="section-hdr">Messages <span class="cnt" id="gm-mails-cnt"></span><span style="font-size:12px;color:var(--cf-muted);margin-left:14px;display:inline-flex;align-items:center;gap:6px">Page size: <select id="gm-pagesize-inline" class="token-select" style="padding:4px 28px 4px 10px;font-size:12px;width:auto;min-width:84px;display:inline-block" onchange="onInlinePageSizeChange(this.value,'gm')"><option value="25" selected>25</option><option value="50">50</option><option value="100">100</option><option value="custom">Custom…</option></select><input type="number" id="gm-pagesize-custom" min="1" max="999" placeholder="e.g. 75" style="display:none;width:64px;padding:4px 8px;font-size:12px;border:1px solid var(--cf-border);border-radius:8px;background:var(--cf-white);color:var(--cf-navy)" oninput="onCustomPageSizeInput('gm')" onchange="onCustomPageSizeChange('gm')"></span><button class="section-export-btn" onclick="gmailExportMailsCSV()">Export CSV</button></div>
+        <div class="err-box" id="gm-mail-err"></div>
+        <div class="search-wrap"><input id="gm-mails-search" type="text" placeholder="Search messages…" oninput="gmRenderMails()"></div>
+        <div class="table-wrap">
+          <div class="tbl-scroll">
+            <table>
+              <thead><tr><th style="width:36px">#</th><th style="width:240px">Subject</th><th style="width:180px">From</th><th style="width:140px">Date</th><th style="width:170px">Message ID</th><th style="width:60px">Info</th></tr></thead>
+              <tbody id="gm-mails-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CALENDAR SUB-PANEL (Calendars -> Events) -->
+    <div id="gm-sub-calendar" class="sub-panel" style="display:none">
+      <div class="breadcrumb" id="gm-cal-subbc"></div>
+      <div class="err-box" id="gm-cal-err"></div>
+
+      <div id="gm-calendars-view">
+        <div class="section-hdr">Calendars <span class="cnt" id="gm-calendars-cnt"></span></div>
+        <div class="search-wrap"><input id="gm-calendars-search" type="text" placeholder="Search calendars…" oninput="renderGmCalendars()"></div>
+        <div class="table-wrap">
+          <div class="tbl-scroll">
+            <table>
+              <thead><tr><th style="width:36px">#</th><th style="width:220px">Calendar Name</th><th style="width:170px">Calendar ID</th><th style="width:70px">Info</th><th style="width:70px">Data</th></tr></thead>
+              <tbody id="gm-calendars-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="gm-events-view" style="display:none">
+        <div class="section-hdr">Events <span class="cnt" id="gm-events-cnt"></span><span style="font-size:12px;color:var(--cf-muted);margin-left:14px;display:inline-flex;align-items:center;gap:6px">Page size: <select id="gm-events-pagesize-inline" class="token-select" style="padding:4px 28px 4px 10px;font-size:12px;width:auto;min-width:84px;display:inline-block" onchange="onInlinePageSizeChange(this.value,'gm-events')"><option value="25" selected>25</option><option value="50">50</option><option value="100">100</option><option value="custom">Custom…</option></select><input type="number" id="gm-events-pagesize-custom" min="1" max="999" placeholder="e.g. 75" style="display:none;width:64px;padding:4px 8px;font-size:12px;border:1px solid var(--cf-border);border-radius:8px;background:var(--cf-white);color:var(--cf-navy)" oninput="onCustomPageSizeInput('gm-events')" onchange="onCustomPageSizeChange('gm-events')"></span><button class="section-export-btn" onclick="gmailExportEventsCSV()">Export CSV</button></div>
+        <div class="err-box" id="gm-events-err"></div>
+        <div class="search-wrap"><input id="gm-events-search" type="text" placeholder="Search events…" oninput="renderGmEvents()"></div>
+        <div class="table-wrap">
+          <div class="tbl-scroll">
+            <table>
+              <thead><tr><th style="width:36px">#</th><th style="width:200px">Title</th><th style="width:180px">Organizer</th><th style="width:130px">Start</th><th style="width:140px">Location</th><th style="width:170px">Event ID</th><th style="width:60px">Info</th></tr></thead>
+              <tbody id="gm-events-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTACTS SUB-PANEL -->
+    <div id="gm-sub-contacts" class="sub-panel" style="display:none">
+      <div class="section-hdr">Contacts <span class="cnt" id="gm-contacts-cnt"></span><button class="section-export-btn" onclick="gmailExportContactsCSV()">Export CSV</button></div>
+      <div class="note-box">Gmail contacts come from the <strong>People API</strong> and are flat (no folders).</div>
+      <div class="err-box" id="gm-contacts-err"></div>
+      <div class="search-wrap"><input id="gm-contacts-search" type="text" placeholder="Search contacts…" oninput="renderGmContacts()"></div>
+      <div class="table-wrap">
+        <div class="tbl-scroll">
+          <table>
+            <thead><tr><th style="width:36px">#</th><th style="width:160px">Name</th><th style="width:200px">Email</th><th style="width:120px">Phone</th><th style="width:140px">Organization</th><th style="width:170px">Contact ID</th><th style="width:60px">Info</th></tr></thead>
+            <tbody id="gm-contacts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div><!-- /gm-hub-view -->
+
+</div><!-- /panel-gmail -->
+</main>
+<main id="view-admin" class="view-wrap" style="display:none"></main>
+<main id="view-none" class="view-wrap empty-view" style="display:none"><div class="empty-card"><div style="font-size:42px">🔒</div><h2>No access yet</h2><p>You are signed in, but you have not been given access to any tool. Ask the owner to switch one on for you.</p></div></main>
+</div><!-- /page-wrap -->
+
+<!-- ═══════════════ DETAILS MODAL (mail / event) ═══════════════ -->
+<div class="modal-overlay" id="detailsModalOverlay" onclick="if(event.target===this) closeDetailsModal()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="detailsModalTitle">Details</h3>
+      <div style="display:flex; align-items:center; gap:10px">
+        <button class="btn-mini" id="detailsViewJsonBtn" onclick="viewDetailsJson()" style="display:none">👁️ View JSON</button>
+        <button class="btn-mini" id="detailsCopyJsonBtn" onclick="copyDetailsJson()" style="display:none">📋 Copy JSON</button>
+        <button class="modal-close" onclick="closeDetailsModal()">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="detailsModalBody"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ ATTACHMENT PREVIEW MODAL ═══════════════ -->
+<div class="modal-overlay" id="attachmentModalOverlay" style="z-index:600" onclick="if(event.target===this) closeAttachmentModal()">
+  <div class="modal-box" style="width:520px">
+    <div class="modal-header">
+      <h3 id="attachmentModalTitle">📎 Attachment</h3>
+      <button class="modal-close" onclick="closeAttachmentModal()">✕</button>
+    </div>
+    <div class="modal-body" id="attachmentModalBody"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ TOAST DETAIL MODAL (full text, click a toast to open) ═══════════════ -->
+<div class="modal-overlay" id="toastDetailModalOverlay" style="z-index:700" onclick="if(event.target===this) closeToastDetailModal()">
+  <div class="modal-box" style="width:480px">
+    <div class="modal-header">
+      <h3 id="toastDetailTitle">Notice</h3>
+      <button class="modal-close" onclick="closeToastDetailModal()">✕</button>
+    </div>
+    <div class="modal-body" id="toastDetailBody" style="white-space:pre-wrap; word-break:break-word; line-height:1.6"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ TOAST NOTIFICATIONS ═══════════════ -->
+<div id="toastContainer" style="position:fixed; bottom:20px; right:20px; z-index:500; display:flex; flex-direction:column; gap:10px; align-items:flex-end;"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="/js/shell.js"></script>
+</body>
+</html>
