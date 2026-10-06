@@ -124,3 +124,4 @@ codes are stored hashed. Mail tokens, bearer tokens and mailbox contents are **n
 
 ## Putting it on a server
 `NODE_ENV=production` (needs `SMTP_HOST`; cookies become `Secure`, so serve it over HTTPS), `HOST=0.0.0.0`, `TRUST_PROXY=true` behind a proxy.
+Maintained by knvsrajkumar.
